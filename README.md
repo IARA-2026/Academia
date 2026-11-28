@@ -109,26 +109,27 @@ Todas as rotas usam JSON quando recebem ou retornam dados. Rotas protegidas prec
 Authorization: Bearer <token>
 ```
 
-| Método | Rota | Acesso | Respostas principais |
+| Método | Rota | Status possíveis | Papel exigido |
 |---|---|---|---|
-| `GET` | `/api/aulas` | Público | `200` |
-| `GET` | `/api/aulas/:id` | Público | `200`, `400`, `404` |
-| `POST` | `/api/aulas` | Administrador | `201`, `400`, `401`, `403` |
-| `PUT` | `/api/aulas/:id` | Administrador | `200`, `400`, `401`, `403`, `404`, `409` |
-| `DELETE` | `/api/aulas/:id` | Administrador | `204`, `401`, `403`, `404`, `409` |
-| `POST` | `/api/usuarios/cadastro` | Público | `201`, `400`, `409` |
-| `POST` | `/api/usuarios/login` | Público | `200`, `400`, `401`, `429` |
-| `PATCH` | `/api/usuarios/meu` | Usuário autenticado | `200`, `400`, `401`, `409` |
-| `PATCH` | `/api/usuarios/meu/senha` | Usuário autenticado | `200`, `400`, `401` |
-| `GET` | `/api/usuarios/alunos` | Administrador | `200`, `401`, `403` |
-| `POST` | `/api/matriculas` | Aluno | `201`, `400`, `401`, `403`, `404`, `409` |
-| `GET` | `/api/matriculas/minhas` | Aluno | `200`, `401`, `403` |
-| `DELETE` | `/api/matriculas/:id` | Aluno, somente a própria matrícula | `204`, `401`, `403`, `404` |
-| `GET` | `/api/planos/meu` | Aluno | `200`, `401`, `403` |
-| `PUT` | `/api/planos/:usuarioId` | Administrador | `200`, `400`, `401`, `403`, `404` |
-| `POST` | `/api/checkins` | Aluno | `201`, `401`, `403` |
-| `GET` | `/api/checkins/minhas` | Aluno | `200`, `401`, `403` |
+| `GET` | `/api/aulas` | `200` | Público |
+| `GET` | `/api/aulas/:id` | `200`, `400`, `404` | Público |
+| `POST` | `/api/aulas` | `201`, `400`, `401`, `403` | Administrador |
+| `PUT` | `/api/aulas/:id` | `200`, `400`, `401`, `403`, `404`, `409` | Administrador |
+| `DELETE` | `/api/aulas/:id` | `204`, `401`, `403`, `404`, `409` | Administrador |
+| `POST` | `/api/usuarios/cadastro` | `201`, `400`, `409` | Público |
+| `POST` | `/api/usuarios/login` | `200`, `400`, `401`, `429` | Público |
+| `PATCH` | `/api/usuarios/meu` | `200`, `400`, `401`, `409` | Usuário autenticado |
+| `PATCH` | `/api/usuarios/meu/senha` | `200`, `400`, `401` | Usuário autenticado |
+| `GET` | `/api/usuarios/alunos` | `200`, `401`, `403` | Administrador |
+| `POST` | `/api/matriculas` | `201`, `400`, `401`, `403`, `404`, `409` | Aluno |
+| `GET` | `/api/matriculas/minhas` | `200`, `401`, `403` | Aluno |
+| `DELETE` | `/api/matriculas/:id` | `204`, `401`, `403`, `404` | Aluno, somente a própria matrícula |
+| `GET` | `/api/planos/meu` | `200`, `401`, `403` | Aluno |
+| `PUT` | `/api/planos/:usuarioId` | `200`, `400`, `401`, `403`, `404` | Administrador |
+| `POST` | `/api/checkins` | `201`, `401`, `403` | Aluno |
+| `GET` | `/api/checkins/minhas` | `200`, `401`, `403` | Aluno |
 
+Todas as rotas podem retornar `500` se ocorrer um erro inesperado no servidor.
 O status `401` indica falta de autenticação ou credenciais inválidas; `403` indica falta de permissão ou bloqueio pela regra do plano; `409` indica conflito com uma regra de negócio; `429` indica excesso de tentativas de login.
 
 ## Modelo de dados
