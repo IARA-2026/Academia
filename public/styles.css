@@ -353,3 +353,39 @@ button:disabled {
   width: min(100%, 520px);
   margin-inline: auto;
 }
+
+#plano-usuario-id {
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 42px 12px 14px;
+  color: #f8edf4;
+  background-color: #151015;
+  background-image:
+    linear-gradient(45deg, transparent 50%, #ff4fa3 50%),
+    linear-gradient(135deg, #ff4fa3 50%, transparent 50%);
+  background-position:
+    calc(100% - 20px) 50%,
+    calc(100% - 14px) 50%;
+  background-size: 6px 6px;
+  background-repeat: no-repeat;
+  border: 1px solid #543349;
+  border-radius: 12px;
+  font: inherit;
+  cursor: pointer;
+}
+
+#plano-usuario-id:hover {
+  border-color: #ff4fa3;
+}
+
+#plano-usuario-id:focus-visible {
+  outline: 3px solid rgba(255, 79, 163, 0.3);
+  outline-offset: 2px;
+}
+
+#plano-usuario-id option {
+  color: #f8edf4;
+  background-color: #1a1419;
+}
