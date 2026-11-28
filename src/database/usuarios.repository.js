@@ -44,8 +44,40 @@ function criar(dados) {
   return buscarPorId(Number(resultado.lastInsertRowid));
 }
 
+function atualizarPerfil(id, dados) {
+  db.prepare(`
+    UPDATE usuarios
+    SET nome = ?, email = ?
+    WHERE id = ?
+  `).run(dados.nome, dados.email, id);
+
+  return buscarPorId(id);
+}
+
+function atualizarSenha(id, senhaHash) {
+  const resultado = db.prepare(`
+    UPDATE usuarios
+    SET senha_hash = ?
+    WHERE id = ?
+  `).run(senhaHash, id);
+
+  return resultado.changes > 0;
+}
+
+function listarAlunos() {
+  return db.prepare(`
+    SELECT id, nome, email
+    FROM usuarios
+    WHERE papel = 'aluno'
+    ORDER BY nome COLLATE NOCASE
+  `).all();
+}
+
 module.exports = {
   buscarPorEmail,
   buscarPorId,
-  criar
+  criar,
+  atualizarPerfil,
+  atualizarSenha,
+  listarAlunos
 };

@@ -38,6 +38,40 @@ function atribuir(usuarioIdInformado, validade) {
   return planosRepository.salvar(usuarioId, validade);
 }
 
+function obterDataAtual() {
+  const partes = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Fortaleza',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).formatToParts(new Date());
+
+  const valores = Object.fromEntries(
+    partes
+      .filter((parte) => parte.type !== 'literal')
+      .map((parte) => [parte.type, parte.value])
+  );
+
+  return `${valores.year}-${valores.month}-${valores.day}`;
+}
+
+function consultarMeu(usuarioId) {
+  const plano = planosRepository.buscarPorUsuario(usuarioId);
+
+  if (!plano) {
+    return {
+      status: 'sem_plano',
+      validade: null
+    };
+  }
+
+  return {
+    status: plano.validade >= obterDataAtual() ? 'valido' : 'vencido',
+    validade: plano.validade
+  };
+}
+
 module.exports = {
-  atribuir
+  atribuir,
+  consultarMeu
 };

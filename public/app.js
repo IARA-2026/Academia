@@ -32,6 +32,21 @@ const areaPlanos = document.querySelector('#area-planos');
 const formPlano = document.querySelector('#form-plano');
 const mensagemPlano = document.querySelector('#mensagem-plano');
 
+const botaoPerfil = document.querySelector('#botao-perfil');
+const areaPerfil = document.querySelector('#area-perfil');
+const mensagemPerfil = document.querySelector('#mensagem-perfil');
+const perfilNome = document.querySelector('#perfil-nome');
+const perfilEmail = document.querySelector('#perfil-email');
+const perfilPapel = document.querySelector('#perfil-papel');
+const estadoPlanoPerfil = document.querySelector('#estado-plano-perfil');
+const botaoEditarPerfil = document.querySelector('#botao-editar-perfil');
+const botaoCancelarPerfil = document.querySelector('#botao-cancelar-perfil');
+const formPerfil = document.querySelector('#form-perfil');
+const formAlterarSenha = document.querySelector('#form-alterar-senha');
+const mensagemSenha = document.querySelector('#mensagem-senha');
+const botaoFecharPerfil = document.querySelector('#botao-fechar-perfil');
+const selecaoAlunoPlano = document.querySelector('#plano-usuario-id');
+
 let token = sessionStorage.getItem('academiaToken');
 let usuario = null;
 let aulasMatriculadas = new Set();
@@ -118,6 +133,7 @@ function atualizarInterface() {
   areaAutenticacao.hidden = autenticado;
   areaAplicacao.hidden = !autenticado;
   botaoSair.hidden = !autenticado;
+  botaoPerfil.hidden = !autenticado;
 
   areaAdministracao.hidden =
     !autenticado || usuario.papel !== 'admin';
@@ -127,6 +143,10 @@ function atualizarInterface() {
     !autenticado || usuario.papel !== 'aluno';
   areaPlanos.hidden =
     !autenticado || usuario.papel !== 'admin';
+
+  if (!autenticado && areaPerfil.open) {
+  areaPerfil.close();
+}
 
   sessaoUsuario.textContent = autenticado
     ? `Olá, ${usuario.nome} (${usuario.papel})`
@@ -138,9 +158,65 @@ function atualizarInterface() {
       carregarMeusCheckins();
     } else {
       carregarAulas();
+      carregarAlunosParaPlanos();
     }
   }
 }
+
+async function carregarPerfil() {
+  perfilNome.textContent = usuario.nome;
+  perfilEmail.textContent = usuario.email;
+  perfilPapel.textContent =
+    usuario.papel === 'admin' ? 'Administrador' : 'Aluno';
+
+  estadoPlanoPerfil.hidden = usuario.papel !== 'aluno';
+
+  if (usuario.papel !== 'aluno') {
+    return;
+  }
+
+  mostrarMensagem(estadoPlanoPerfil, 'Consultando plano...', null);
+
+  try {
+    const plano = await requisitarApi('/api/planos/meu');
+
+    if (plano.status === 'sem_plano') {
+      mostrarMensagem(
+        estadoPlanoPerfil,
+        'Você ainda não possui um plano cadastrado.',
+        null
+      );
+      return;
+    }
+
+    const validadeFormatada = new Date(
+      `${plano.validade}T00:00:00`
+    ).toLocaleDateString('pt-BR');
+
+    const planoValido = plano.status === 'valido';
+
+    mostrarMensagem(
+      estadoPlanoPerfil,
+      `Plano ${planoValido ? 'válido' : 'vencido'} até ${validadeFormatada}.`,
+      planoValido ? 'mensagem-sucesso' : 'mensagem-erro'
+    );
+  } catch (erro) {
+    mostrarMensagem(
+      estadoPlanoPerfil,
+      erro.message,
+      'mensagem-erro'
+    );
+  }
+}
+
+botaoPerfil.addEventListener('click', async () => {
+  await carregarPerfil();
+  areaPerfil.showModal();
+});
+
+botaoFecharPerfil.addEventListener('click', () => {
+  areaPerfil.close();
+});
 
 formLogin.addEventListener('submit', async (evento) => {
   evento.preventDefault();
@@ -233,6 +309,46 @@ botaoSair.addEventListener('click', () => {
   mostrarFormularioAutenticacao('login');
   atualizarInterface();
 });
+
+async function carregarAlunosParaPlanos() {
+  selecaoAlunoPlano.replaceChildren();
+
+  const opcaoInicial = document.createElement('option');
+  opcaoInicial.value = '';
+  opcaoInicial.textContent = 'Carregando alunos...';
+  selecaoAlunoPlano.append(opcaoInicial);
+
+  try {
+    const alunos = await requisitarApi('/api/usuarios/alunos');
+
+    selecaoAlunoPlano.replaceChildren();
+
+    const opcaoPadrao = document.createElement('option');
+    opcaoPadrao.value = '';
+    opcaoPadrao.disabled = true;
+    opcaoPadrao.selected = true;
+    opcaoPadrao.textContent =
+      alunos.length > 0 ? 'Selecione um aluno' : 'Nenhum aluno cadastrado';
+
+    selecaoAlunoPlano.append(opcaoPadrao);
+
+    for (const aluno of alunos) {
+      const opcao = document.createElement('option');
+      opcao.value = aluno.id;
+      opcao.textContent = `${aluno.nome} — ${aluno.email}`;
+      selecaoAlunoPlano.append(opcao);
+    }
+  } catch (erro) {
+    selecaoAlunoPlano.replaceChildren();
+
+    const opcaoErro = document.createElement('option');
+    opcaoErro.value = '';
+    opcaoErro.textContent = 'Não foi possível carregar os alunos';
+    selecaoAlunoPlano.append(opcaoErro);
+
+    mostrarMensagem(mensagemPlano, erro.message, 'mensagem-erro');
+  }
+}
 
 async function carregarAulas() {
   mostrarMensagem(estadoAulas, 'Carregando agenda...', null);
@@ -603,6 +719,93 @@ formPlano.addEventListener('submit', async (evento) => {
     formPlano.reset();
   } catch (erro) {
     mostrarMensagem(mensagemPlano, erro.message, 'mensagem-erro');
+  } finally {
+    botao.disabled = false;
+  }
+});
+
+botaoEditarPerfil.addEventListener('click', () => {
+  formPerfil.elements.nome.value = usuario.nome;
+  formPerfil.elements.email.value = usuario.email;
+  formPerfil.hidden = false;
+  formPerfil.scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+
+botaoCancelarPerfil.addEventListener('click', () => {
+  formPerfil.reset();
+  formPerfil.hidden = true;
+  mostrarMensagem(mensagemPerfil, '', null);
+});
+
+formPerfil.addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+
+  const botao = formPerfil.querySelector('button[type="submit"]');
+  if (botao.disabled) return;
+
+  botao.disabled = true;
+  mostrarMensagem(mensagemPerfil, 'Salvando perfil...', null);
+
+  try {
+    const usuarioAtualizado = await requisitarApi('/api/usuarios/meu', {
+      method: 'PATCH',
+      body: {
+        nome: formPerfil.elements.nome.value,
+        email: formPerfil.elements.email.value
+      }
+    });
+
+    usuario = usuarioAtualizado;
+    sessionStorage.setItem('academiaUsuario', JSON.stringify(usuario));
+
+    sessaoUsuario.textContent =
+      `Olá, ${usuario.nome} (${usuario.papel})`;
+    perfilNome.textContent = usuario.nome;
+    perfilEmail.textContent = usuario.email;
+    perfilPapel.textContent =
+      usuario.papel === 'admin' ? 'Administrador' : 'Aluno';
+
+    formPerfil.reset();
+    formPerfil.hidden = true;
+
+    mostrarMensagem(
+      mensagemPerfil,
+      'Perfil atualizado com sucesso.',
+      'mensagem-sucesso'
+    );
+  } catch (erro) {
+    mostrarMensagem(mensagemPerfil, erro.message, 'mensagem-erro');
+  } finally {
+    botao.disabled = false;
+  }
+});
+
+formAlterarSenha.addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+
+  const botao = formAlterarSenha.querySelector('button[type="submit"]');
+  if (botao.disabled) return;
+
+  botao.disabled = true;
+  mostrarMensagem(mensagemSenha, 'Alterando senha...', null);
+
+  try {
+    const resposta = await requisitarApi('/api/usuarios/meu/senha', {
+      method: 'PATCH',
+      body: {
+        senhaAtual: formAlterarSenha.elements.senhaAtual.value,
+        novaSenha: formAlterarSenha.elements.novaSenha.value
+      }
+    });
+
+    formAlterarSenha.reset();
+    mostrarMensagem(
+      mensagemSenha,
+      resposta.mensagem,
+      'mensagem-sucesso'
+    );
+  } catch (erro) {
+    mostrarMensagem(mensagemSenha, erro.message, 'mensagem-erro');
   } finally {
     botao.disabled = false;
   }

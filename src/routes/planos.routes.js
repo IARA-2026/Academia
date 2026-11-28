@@ -8,6 +8,15 @@ const {
 
 const router = express.Router();
 
+router.get(
+  '/meu',
+  autenticar,
+  autorizarPapel('aluno'),
+  (req, res) => {
+    res.json(planosService.consultarMeu(req.usuario.id));
+  }
+);
+
 router.put(
   '/:usuarioId',
   autenticar,

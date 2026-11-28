@@ -156,7 +156,97 @@ async function entrar(dados) {
   };
 }
 
+async function atualizarPerfil(usuarioId, dados) {
+  const id = Number(usuarioId);
+
+  if (!Number.isInteger(id) || id < 1) {
+    throw new ErroAplicacao('ID do usuário inválido.', 400);
+  }
+
+  const nome = typeof dados?.nome === 'string' ? dados.nome.trim() : '';
+  const email =
+    typeof dados?.email === 'string'
+      ? dados.email.trim().toLowerCase()
+      : '';
+  const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+
+  if (nome.length < 2 || nome.length > 80 || !emailValido) {
+    throw new ErroAplicacao('Informe nome e e-mail válidos.', 400);
+  }
+
+  const usuarioExistente = usuariosRepository.buscarPorId(id);
+
+  if (!usuarioExistente) {
+    throw new ErroAplicacao('Usuário não encontrado.', 404);
+  }
+
+  const emailEmUso = usuariosRepository.buscarPorEmail(email);
+
+  if (emailEmUso && emailEmUso.id !== id) {
+    throw new ErroAplicacao('Este e-mail já está cadastrado.', 409);
+  }
+
+  try {
+    const usuario = usuariosRepository.atualizarPerfil(id, { nome, email });
+    return formatarUsuario(usuario);
+  } catch (erro) {
+    if (erro.code === 'SQLITE_CONSTRAINT_UNIQUE') {
+      throw new ErroAplicacao('Este e-mail já está cadastrado.', 409);
+    }
+
+    throw erro;
+  }
+}
+
+async function alterarSenha(usuarioId, dados) {
+  const id = Number(usuarioId);
+  const senhaAtual =
+    typeof dados?.senhaAtual === 'string' ? dados.senhaAtual : '';
+  const novaSenha =
+    typeof dados?.novaSenha === 'string' ? dados.novaSenha : '';
+
+  if (
+    !Number.isInteger(id) ||
+    id < 1 ||
+    senhaAtual.length === 0 ||
+    novaSenha.length < 8 ||
+    Buffer.byteLength(novaSenha, 'utf8') > 72
+  ) {
+    throw new ErroAplicacao(
+      'Informe a senha atual e uma nova senha de 8 a 72 bytes.',
+      400
+    );
+  }
+
+  const usuario = usuariosRepository.buscarPorId(id);
+
+  if (!usuario) {
+    throw new ErroAplicacao('Usuário não encontrado.', 404);
+  }
+
+  const senhaConfere = await bcrypt.compare(
+    senhaAtual,
+    usuario.senha_hash
+  );
+
+  if (!senhaConfere) {
+    throw new ErroAplicacao('A senha atual está incorreta.', 401);
+  }
+
+  const senhaHash = await bcrypt.hash(novaSenha, 12);
+  usuariosRepository.atualizarSenha(id, senhaHash);
+
+  return { mensagem: 'Senha alterada com sucesso.' };
+}
+
+function listarAlunos() {
+  return usuariosRepository.listarAlunos();
+}
+
 module.exports = {
   cadastrar,
-  entrar
+  entrar,
+  atualizarPerfil,
+  alterarSenha,
+  listarAlunos
 };

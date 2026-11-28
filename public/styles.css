@@ -290,3 +290,66 @@ button:disabled {
 .botao-visualizar-senha[aria-pressed="true"] .risco-olho {
   display: block;
 }
+
+.janela-perfil {
+  width: min(90vw, 680px);
+  max-height: 85vh;
+  overflow-y: auto;
+  margin: auto;
+  padding: 28px;
+  color: #f8edf4;
+  background: #1a1419;
+  border: 1px solid #493342;
+  border-radius: 20px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.65);
+}
+
+.janela-perfil::backdrop {
+  background: rgba(8, 5, 8, 0.78);
+  backdrop-filter: blur(4px);
+}
+
+#botao-fechar-perfil {
+  display: block;
+  margin-left: auto;
+}
+
+.janela-perfil h2,
+.janela-perfil h3 {
+  color: #ff4fa3;
+}
+
+@media (max-width: 520px) {
+  .janela-perfil {
+    width: 92vw;
+    max-height: 90vh;
+    padding: 20px;
+  }
+}
+
+#lista-checkins {
+  display: grid;
+  gap: 12px;
+}
+
+.acoes-topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+#area-perfil h3 {
+  margin-top: 28px;
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+#area-planos h2,
+#area-planos > p {
+  text-align: center;
+}
+
+#area-planos form {
+  width: min(100%, 520px);
+  margin-inline: auto;
+}
