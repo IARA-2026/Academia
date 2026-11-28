@@ -117,6 +117,15 @@ function excluir(id) {
   return resultado.changes > 0;
 }
 
+/**
+ * Conta todas as matrículas de uma aula, inclusive as canceladas.
+ *
+ * O serviço usa essa contagem para preservar o histórico antes de excluir a aula.
+ *
+ * @param {number} aulaId identificador da aula
+ * @returns {number} quantidade total de matrículas
+ * @throws {Error} se ocorrer falha na consulta ao SQLite
+ */
 function contarMatriculas(aulaId) {
   const resultado = db.prepare(
     'SELECT COUNT(*) AS total FROM matriculas WHERE aula_id = ?'

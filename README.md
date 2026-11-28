@@ -133,23 +133,32 @@ O status `401` indica falta de autenticação ou credenciais inválidas; `403` i
 
 ## Modelo de dados
 
-- **usuarios**: nome, e-mail único, hash da senha e papel (`aluno` ou `admin`).
-- **aulas**: modalidade, instrutor, horário, capacidade e matrículas ativas.
-- **matriculas**: relaciona aluno e aula, com estado ativa ou cancelada.
-- **planos**: validade do plano de cada aluno.
-- **checkins**: registra as entradas e relaciona o aluno ao plano usado.
+As chaves estrangeiras usam `ON DELETE RESTRICT` para preservar registros relacionados.
 
-As tabelas usam chaves primárias e estrangeiras. O banco também aplica restrições para e-mail único, papéis válidos, capacidade positiva, validade de plano e estado de matrícula. Um índice único parcial impede duas matrículas ativas do mesmo aluno na mesma aula.
+| Tabela | Relações e restrições | Regra protegida |
+|---|---|---|
+| `usuarios` | `email` é `UNIQUE` com `COLLATE NOCASE`; `papel` aceita somente `aluno` ou `admin`; nome tem limite de tamanho. | Evita contas duplicadas por diferença de maiúsculas/minúsculas e papéis inválidos. |
+| `aulas` | `capacidade` deve ser maior que zero; `matriculados` não pode ser negativo. | Impede capacidade e contagem inválidas. |
+| `matriculas` | Chaves estrangeiras para aluno e aula; estado limitado a `ativa` ou `cancelada`; índice único parcial para matrícula ativa por aluno e aula. | Preserva o histórico e impede matrícula ativa duplicada. |
+| `planos` | Chave estrangeira para usuário; `usuario_id` é `UNIQUE`; validade precisa ser uma data reconhecida pelo SQLite. | Mantém um plano atual por aluno e uma data de validade válida. |
+| `checkins` | Chaves estrangeiras para usuário e plano. | Mantém cada entrada relacionada ao aluno e ao plano correspondente. |
+
+Relações: um aluno possui um plano atual e pode ter várias matrículas e check-ins. Uma aula pode ter várias matrículas. A contagem de vagas considera as matrículas ativas.
+
+O schema e as restrições estão em `src/database/db.js`. A validade do plano também é verificada no momento do check-in pelo comando condicional em `src/database/checkins.repository.js`.
 
 ## Regras de negócio
 
-- Plano vencido ou ausente bloqueia check-in; a verificação é feita pelo servidor.
-- Matrículas não podem exceder as vagas disponíveis.
-- Um aluno não pode ter duas matrículas ativas na mesma aula.
-- A capacidade da aula não pode ficar abaixo do total de matrículas ativas.
-- A exclusão de uma aula com histórico de matrículas é bloqueada.
-- Cada aluno acessa apenas as próprias matrículas, check-ins e dados de perfil.
-- Somente administradores podem gerenciar aulas e planos de alunos.
+| Regra | Onde é aplicada |
+|---|---|
+| Plano vencido ou ausente bloqueia check-in. | `src/services/checkins.service.js` valida e retorna `403`; `src/database/checkins.repository.js` só insere o check-in se o plano estiver válido. |
+| A matrícula não pode ultrapassar as vagas disponíveis. | `src/services/matriculas.service.js` verifica a capacidade dentro de uma transação preparada em `src/database/matriculas.repository.js`. |
+| O aluno não pode ter duas matrículas ativas na mesma aula. | `src/services/matriculas.service.js` e índice único parcial criado em `src/database/db.js`. |
+| A capacidade não pode ficar abaixo das matrículas ativas. | `src/services/aulas.service.js`, função `atualizar`. |
+| A aula não pode ser excluída se tiver matrícula ativa ou histórica. | `src/services/aulas.service.js`, `src/database/aulas.repository.js` e chaves estrangeiras em `src/database/db.js`. |
+| O aluno só consulta ou cancela as próprias matrículas e check-ins. | Rotas usam `req.usuario.id`; repositórios filtram pelo usuário autenticado. |
+
+A regra principal do projeto é: **o servidor bloqueia o check-in de alunos cujo plano esteja vencido ou não cadastrado.**
 
 ## Organização do código
 
@@ -164,14 +173,17 @@ As consultas SQL usam parâmetros; as rotas delegam as regras aos serviços, que
 
 ## Segurança
 
-- Senhas protegidas com `bcrypt`.
-- Tokens JWT assinados com `JWT_SECRET`, expiram após uma hora.
-- Cadastro público cria somente contas de aluno.
-- Rotas administrativas exigem autenticação e papel de administrador.
-- Perfil, matrículas e check-ins são vinculados ao usuário autenticado.
-- Helmet adiciona cabeçalhos de segurança.
-- O login aceita até cinco tentativas com falha por endereço IP em uma janela de 15 minutos; logins bem-sucedidos não contam para o limite.
-- `.env`, banco SQLite e dependências instaladas não devem ser enviados ao Git.
+| Medida | Onde é aplicada |
+|---|---|
+| Senhas protegidas com bcrypt; o hash nunca é enviado à interface. | `src/services/usuarios.service.js` e `src/database/seed.js`. |
+| JWT assinado com HS256, validade de uma hora e segredo de ambiente. | Emissão em `src/services/usuarios.service.js`; verificação em `src/middlewares/auth.middleware.js`. |
+| Autorização por papel (`aluno` ou `admin`). | `src/middlewares/auth.middleware.js` e rotas de `src/routes/`. |
+| ID do usuário obtido do token para limitar o acesso aos próprios dados. | `src/routes/matriculas.routes.js`, `src/routes/checkins.routes.js`, `src/routes/usuarios.routes.js` e repositórios relacionados. |
+| Consultas SQL parametrizadas para evitar interpolar dados recebidos nas instruções. | Repositórios em `src/database/` e consultas do `src/database/seed.js`. |
+| Campos recebidos da API são exibidos com `textContent`, sem interpretar HTML. | `public/app.js`. |
+| Cabeçalhos HTTP de segurança adicionados pelo Helmet. | `app.js`. |
+| Limite de cinco falhas de login por IP em 15 minutos; acessos bem-sucedidos não contam. | `app.js`. |
+| Segredos, banco local e dependências ficam fora do Git. | `.gitignore`; configurações de exemplo em `.env.example`. |
 
 O HSTS está desativado para permitir o uso local por HTTP em `localhost`. Em uma implantação com HTTPS, essa configuração deve ser revista.
 

@@ -2,6 +2,13 @@
 // Também restringe o acesso às rotas conforme o papel incluído no token.
 const jwt = require('jsonwebtoken');
 
+/**
+ * Cria um erro que será tratado pelo middleware HTTP central.
+ *
+ * @param {string} mensagem descrição segura do erro
+ * @param {number} statusCode código HTTP associado ao erro
+ * @returns {Error} erro com a propriedade statusCode
+ */
 function criarErro(mensagem, statusCode) {
   const erro = new Error(mensagem);
   erro.statusCode = statusCode;
@@ -10,6 +17,14 @@ function criarErro(mensagem, statusCode) {
 
 /**
  * Verifica o token Bearer e adiciona o usuário autenticado à requisição.
+ *
+ * O ID e o papel são lidos somente do token assinado. Isso impede que o cliente
+ * escolha outra identidade enviando um ID no corpo ou na URL.
+ *
+ * @param {object} req requisição Express
+ * @param {object} res resposta Express
+ * @param {Function} next próximo middleware ou tratador de erros
+ * @returns {void} encaminha a requisição ou um erro para o próximo middleware
  */
 function autenticar(req, res, next) {
   const cabecalho = req.get('authorization') || '';
@@ -24,6 +39,7 @@ function autenticar(req, res, next) {
   }
 
   try {
+    // Restringir o algoritmo evita aceitar tokens assinados por outro método.
     const payload = jwt.verify(correspondencia[1], process.env.JWT_SECRET, {
       algorithms: ['HS256']
     });
@@ -35,6 +51,7 @@ function autenticar(req, res, next) {
       return next(criarErro('Token de acesso inválido.', 401));
     }
 
+    // As rotas usam esta identidade verificada para limitar o acesso aos próprios dados.
     req.usuario = { id, papel: payload.papel };
     return next();
   } catch {
@@ -46,7 +63,7 @@ function autenticar(req, res, next) {
  * Cria um middleware que permite acesso somente aos papéis indicados.
  *
  * @param {...string} papeisPermitidos papéis autorizados para a rota
- * @returns {Function} middleware de autorização
+ * @returns {Function} middleware que encaminha 401 ou 403 quando o acesso é negado
  */
 function autorizarPapel(...papeisPermitidos) {
   return (req, res, next) => {

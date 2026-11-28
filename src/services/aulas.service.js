@@ -2,7 +2,14 @@
 // A persistência é delegada ao repositório; esta camada não contém SQL.
 const aulasRepository = require('../database/aulas.repository');
 
+/**
+ * Erro de regra de negócio acompanhado do status HTTP da resposta.
+ */
 class ErroAplicacao extends Error {
+  /**
+   * @param {string} mensagem descrição segura do erro
+   * @param {number} statusCode código HTTP associado ao erro
+   */
   constructor(mensagem, statusCode) {
     super(mensagem);
     this.name = 'ErroAplicacao';
@@ -180,6 +187,14 @@ function atualizar(valor, dados) {
  * @throws {ErroAplicacao} 400 para ID inválido, 404 se não existir ou 409 se tiver matrículas
  * @throws {Error} se o repositório não conseguir excluir do banco
  */
+/**
+ * Exclui uma aula sem matrículas ativas nem histórico de matrículas.
+ *
+ * @param {string|number} valor ID recebido pela rota
+ * @returns {void}
+ * @throws {ErroAplicacao} 400 para ID inválido, 404 se a aula não existir ou 409 se houver matrícula ativa ou histórica
+ * @throws {Error} se o repositório não conseguir excluir do banco
+ */
 function excluir(valor) {
   const id = validarId(valor);
   const aula = aulasRepository.buscarPorId(id);
@@ -188,7 +203,7 @@ function excluir(valor) {
     throw new ErroAplicacao('Aula não encontrada.', 404);
   }
 
-  // Regra de negócio: uma aula com matrículas não pode ser excluída.
+  // Regra de negócio: matrícula ativa impede a exclusão da aula.
   if (aula.matriculados > 0) {
     throw new ErroAplicacao(
       'Não é possível excluir uma aula com matrículas.',
@@ -196,12 +211,13 @@ function excluir(valor) {
     );
   }
 
+  // O histórico também impede a exclusão, preservando matrículas canceladas.
   if (aulasRepository.contarMatriculas(id) > 0) {
-  throw new ErroAplicacao(
-    'Não é possível excluir uma aula com histórico de matrículas.',
-    409
-  );
-}
+    throw new ErroAplicacao(
+      'Não é possível excluir uma aula com histórico de matrículas.',
+      409
+    );
+  }
 
   aulasRepository.excluir(id);
 }
