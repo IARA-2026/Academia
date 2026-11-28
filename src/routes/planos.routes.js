@@ -1,4 +1,5 @@
-// Camada de rotas: operações administrativas de planos.
+// Camada de rotas: consulta planos próprios e permite gestão administrativa.
+// Cada rota restringe o acesso conforme o papel e a identidade autenticados.
 const express = require('express');
 const planosService = require('../services/planos.service');
 const {
@@ -8,6 +9,7 @@ const {
 
 const router = express.Router();
 
+// O aluno consulta somente o próprio plano, identificado pelo token.
 router.get(
   '/meu',
   autenticar,
@@ -17,6 +19,7 @@ router.get(
   }
 );
 
+// Somente o administrador pode atribuir ou renovar planos de alunos.
 router.put(
   '/:usuarioId',
   autenticar,

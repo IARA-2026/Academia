@@ -126,6 +126,16 @@ function cancelar(id, usuarioId) {
   return resultado.changes > 0;
 }
 
+/**
+ * Conta todas as matrículas de uma aula, inclusive as canceladas.
+ *
+ * O histórico é considerado para impedir a exclusão de aulas que já tiveram
+ * matrículas, preservando os registros relacionados.
+ *
+ * @param {number} aulaId identificador da aula
+ * @returns {number} quantidade total de matrículas
+ * @throws {Error} se ocorrer falha na consulta ao SQLite
+ */
 function contarMatriculas(aulaId) {
   const resultado = db.prepare(
     'SELECT COUNT(*) AS total FROM matriculas WHERE aula_id = ?'

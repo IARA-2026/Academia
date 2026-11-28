@@ -17,6 +17,8 @@ const checkinsRouter = require('./src/routes/checkins.routes');
 const app = express();
 const port = Number(process.env.PORT) || 3000;
 
+// Reduz tentativas automatizadas de adivinhar credenciais.
+// Logins bem-sucedidos não contam para o limite.
 const limitadorLogin = rateLimit({
   windowMs: 15 * 60 * 1000,
   limit: 5,
@@ -28,6 +30,7 @@ const limitadorLogin = rateLimit({
   }
 });
 
+// HSTS fica desativado para o HTTP local; deve ser habilitado ao publicar com HTTPS.
 app.use(helmet({ strictTransportSecurity: false }));
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -38,6 +41,8 @@ app.get('/', (req, res) => {
 });
 
 app.use('/api/aulas', aulasRouter);
+
+// Aplica o limite somente ao login, sem restringir as demais rotas de usuários.
 app.use('/api/usuarios/login', limitadorLogin);
 app.use('/api/usuarios', usuariosRouter);
 app.use('/api/matriculas', matriculasRouter);

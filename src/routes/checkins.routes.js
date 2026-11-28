@@ -1,4 +1,5 @@
-// Camada de rotas: check-in e histórico do aluno autenticado.
+// Camada de rotas: registra check-ins e consulta o histórico do aluno.
+// A identidade vem do token autenticado, nunca do corpo da requisição.
 const express = require('express');
 const checkinsService = require('../services/checkins.service');
 const {
@@ -8,6 +9,7 @@ const {
 
 const router = express.Router();
 
+// Só alunos autenticados podem registrar a própria entrada.
 router.post(
   '/',
   autenticar,
@@ -18,6 +20,7 @@ router.post(
   }
 );
 
+// O ID autenticado limita o histórico aos check-ins do próprio aluno.
 router.get(
   '/minhas',
   autenticar,

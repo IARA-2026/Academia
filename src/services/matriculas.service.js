@@ -3,7 +3,14 @@
 const aulasRepository = require('../database/aulas.repository');
 const matriculasRepository = require('../database/matriculas.repository');
 
+/**
+ * Erro de regra de negócio acompanhado do status HTTP da resposta.
+ */
 class ErroAplicacao extends Error {
+  /**
+   * @param {string} mensagem descrição segura do erro
+   * @param {number} statusCode código HTTP associado ao erro
+   */
   constructor(mensagem, statusCode) {
     super(mensagem);
     this.name = 'ErroAplicacao';
@@ -142,6 +149,7 @@ function cancelar(matriculaIdValor, usuarioId) {
   const idUsuario = validarId(usuarioId, 'ID do usuário inválido.');
 
   const executarTransacao = matriculasRepository.prepararTransacao(() => {
+    // Conferir matrícula e dono juntos impede que o aluno cancele a matrícula de outra pessoa.
     const matricula =
       matriculasRepository.buscarAtivaPorIdEUsuario(
         matriculaId,

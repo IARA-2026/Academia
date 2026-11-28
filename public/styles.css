@@ -1,3 +1,5 @@
+/* Camada visual: define o tema preto e rosa e o layout responsivo.
+   Os estilos correspondem às seções da interface em index.html. */
 :root {
   color-scheme: dark;
   font-family: "Segoe UI", Arial, sans-serif;

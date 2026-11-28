@@ -4,7 +4,14 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const usuariosRepository = require('../database/usuarios.repository');
 
+/**
+ * Erro de regra de negócio que carrega o status HTTP da resposta.
+ */
 class ErroAplicacao extends Error {
+  /**
+   * @param {string} mensagem descrição segura do erro
+   * @param {number} statusCode código HTTP associado ao erro
+   */
   constructor(mensagem, statusCode) {
     super(mensagem);
     this.name = 'ErroAplicacao';
@@ -66,7 +73,7 @@ function formatarUsuario(usuario) {
  * Obtém o segredo JWT da configuração local.
  *
  * @returns {string} segredo usado para assinar tokens
- * @throws {Error} se JWT_SECRET não estiver configurado
+ * @throws {Error} se JWT_SECRET não estiver configurado ou for muito curto
  */
 function obterSegredoJwt() {
   if (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32) {
@@ -79,8 +86,10 @@ function obterSegredoJwt() {
 /**
  * Cadastra um aluno com a senha protegida por bcrypt.
  *
+ * O papel é definido no servidor para impedir que o cadastro público crie admins.
+ *
  * @param {object} dados dados recebidos na requisição
- * @returns {{id: number, nome: string, email: string, papel: string}} usuário criado
+ * @returns {Promise<{id: number, nome: string, email: string, papel: string}>} usuário criado
  * @throws {ErroAplicacao} 400 para dados inválidos ou 409 se o e-mail já estiver cadastrado
  * @throws {Error} se ocorrer falha no hash ou no banco de dados
  */
@@ -116,7 +125,7 @@ async function cadastrar(dados) {
  * Confere as credenciais e emite um JWT com ID e papel do usuário.
  *
  * @param {object} dados e-mail e senha recebidos na requisição
- * @returns {{token: string, usuario: object}} token e dados públicos
+ * @returns {Promise<{token: string, usuario: object}>} token e dados públicos
  * @throws {ErroAplicacao} 400 para entrada inválida ou 401 para credenciais incorretas
  * @throws {Error} se JWT_SECRET não estiver configurado ou ocorrer falha interna
  */
@@ -128,7 +137,11 @@ async function entrar(dados) {
   const senha = dados && typeof dados.senha === 'string' ? dados.senha : '';
   const emailValido = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 
-  if (!emailValido || senha.length === 0 || Buffer.byteLength(senha, 'utf8') > 72) {
+  if (
+    !emailValido ||
+    senha.length === 0 ||
+    Buffer.byteLength(senha, 'utf8') > 72
+  ) {
     throw new ErroAplicacao('Informe e-mail e senha válidos.', 400);
   }
 
@@ -156,6 +169,17 @@ async function entrar(dados) {
   };
 }
 
+/**
+ * Atualiza o nome e o e-mail do usuário autenticado.
+ *
+ * O ID vem do token, para que cada pessoa altere apenas o próprio perfil.
+ *
+ * @param {number|string} usuarioId identificador do usuário autenticado
+ * @param {object} dados nome e e-mail recebidos na requisição
+ * @returns {Promise<{id: number, nome: string, email: string, papel: string}>} dados públicos atualizados
+ * @throws {ErroAplicacao} 400 para dados inválidos, 404 se o usuário não existir ou 409 para e-mail duplicado
+ * @throws {Error} se ocorrer falha no banco de dados
+ */
 async function atualizarPerfil(usuarioId, dados) {
   const id = Number(usuarioId);
 
@@ -198,6 +222,17 @@ async function atualizarPerfil(usuarioId, dados) {
   }
 }
 
+/**
+ * Confere a senha atual e salva o hash bcrypt da nova senha.
+ *
+ * A senha original nunca é armazenada nem devolvida pela API.
+ *
+ * @param {number|string} usuarioId identificador do usuário autenticado
+ * @param {object} dados senha atual e nova senha
+ * @returns {Promise<{mensagem: string}>} confirmação da alteração
+ * @throws {ErroAplicacao} 400 para dados inválidos, 401 se a senha atual não confere ou 404 se o usuário não existir
+ * @throws {Error} se ocorrer falha no hash ou no banco de dados
+ */
 async function alterarSenha(usuarioId, dados) {
   const id = Number(usuarioId);
   const senhaAtual =
@@ -239,6 +274,12 @@ async function alterarSenha(usuarioId, dados) {
   return { mensagem: 'Senha alterada com sucesso.' };
 }
 
+/**
+ * Lista os dados públicos dos alunos para a seleção administrativa de planos.
+ *
+ * @returns {object[]} alunos com id, nome e e-mail, sem hashes de senha
+ * @throws {Error} se ocorrer falha na consulta ao banco de dados
+ */
 function listarAlunos() {
   return usuariosRepository.listarAlunos();
 }

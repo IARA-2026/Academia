@@ -1,8 +1,11 @@
-// Camada de rotas: define os caminhos HTTP para cadastro e login.
-// O serviço aplica as regras e a rota escolhe o status da resposta.
+// Camada de rotas: conecta cadastro, login, perfil e consulta de alunos.
+// O ID do perfil vem do token; a listagem de alunos exige papel de admin.
 const express = require('express');
 const usuariosService = require('../services/usuarios.service');
-const {autenticar,autorizarPapel} = require('../middlewares/auth.middleware');
+const {
+  autenticar,
+  autorizarPapel
+} = require('../middlewares/auth.middleware');
 
 const router = express.Router();
 
@@ -24,6 +27,7 @@ router.post('/login', async (req, res, next) => {
   }
 });
 
+// Usa o ID autenticado do token para alterar somente o próprio perfil.
 router.patch('/meu', autenticar, async (req, res, next) => {
   try {
     const usuario = await usuariosService.atualizarPerfil(
@@ -37,6 +41,7 @@ router.patch('/meu', autenticar, async (req, res, next) => {
   }
 });
 
+// A senha alterada pertence ao usuário autenticado, identificado pelo token.
 router.patch('/meu/senha', autenticar, async (req, res, next) => {
   try {
     const resultado = await usuariosService.alterarSenha(
@@ -50,6 +55,7 @@ router.patch('/meu/senha', autenticar, async (req, res, next) => {
   }
 });
 
+// A lista é restrita ao admin para uso no gerenciamento de planos.
 router.get(
   '/alunos',
   autenticar,
